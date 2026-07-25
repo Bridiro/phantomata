@@ -1,0 +1,36 @@
+[package]
+name = "fsm-rs"
+version = "0.1.0"
+edition = "2024"
+description = "A flexible, type-state finite state machine that is no_std/embedded friendly and async-ready."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Bridiro/fsm-rs"
+readme = "README.md"
+keywords = ["fsm", "state-machine", "async", "embedded", "no_std"]
+categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
+
+[dependencies]
+log = { version = "0.4", optional = true, default-features = false }
+tokio = { version = "1", optional = true, default-features = false, features = ["sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
+
+[features]
+default = ["std"]
+# Enable the standard library. Turns off `#![no_std]` and, for convenience,
+# enables the `send` feature so machines can be moved across threads / spawned.
+std = ["send"]
+# Require `Send` on states, events and contexts. Needed for multi-threaded
+# executors such as the default `tokio` runtime; leave it off for single-core
+# embedded executors (e.g. embassy) to allow non-`Send` peripherals.
+send = []
+# Async transitions (`define_fsm_async!`, `MachineAsync`, `run`, `EventSource`).
+async = []
+# Emit a `log::trace!` line on every transition.
+log = ["dep:log"]
+# Ready-made `EventSource` implementation for `tokio::sync::mpsc::Receiver`.
+tokio = ["dep:tokio", "async", "std", "send"]
+
+[package.metadata.docs.rs]
+all-features = true
