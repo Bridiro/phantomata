@@ -111,10 +111,6 @@ pub mod asynchronous;
 
 pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 
-// -----------------------------------------------------------------------------
-// Macros.
-// -----------------------------------------------------------------------------
-
 /// Declares the synchronous transition table for a state machine.
 ///
 /// # Syntax

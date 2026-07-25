@@ -13,10 +13,6 @@ use core::marker::PhantomData;
 
 use alloc::boxed::Box;
 
-// -----------------------------------------------------------------------------
-// `MaybeSend`: a single knob that adds (or removes) `Send` bounds crate-wide.
-// -----------------------------------------------------------------------------
-
 /// Marker trait used to make the `Send` requirement optional.
 ///
 /// * With the `send` feature enabled (the default, because `std` enables it),
@@ -44,10 +40,6 @@ impl<T: Send + ?Sized> MaybeSend for T {}
 pub trait MaybeSend {}
 #[cfg(not(feature = "send"))]
 impl<T: ?Sized> MaybeSend for T {}
-
-// -----------------------------------------------------------------------------
-// The state machine value itself.
-// -----------------------------------------------------------------------------
 
 /// A finite state machine parameterised by its current state, event type and
 /// context.
@@ -131,10 +123,6 @@ impl<S, E, U> FSM<S, E, U> {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Traits.
-// -----------------------------------------------------------------------------
-
 /// Per-state transition table.
 ///
 /// One implementation exists for every `FSM<State, E, U>` that can react to an
@@ -197,10 +185,6 @@ where
         self.user_data.as_mut()
     }
 }
-
-// -----------------------------------------------------------------------------
-// `Machine`: an ergonomic owner/driver for a type-erased machine.
-// -----------------------------------------------------------------------------
 
 /// An owning wrapper around a type-erased [`ErasedState`] that lets you feed
 /// events through a `&mut self` method instead of juggling the `Box` yourself.

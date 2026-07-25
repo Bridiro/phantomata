@@ -112,10 +112,6 @@ impl<S, E, U> FSM<S, E, U> {
     }
 }
 
-// -----------------------------------------------------------------------------
-// Driver.
-// -----------------------------------------------------------------------------
-
 /// An owning wrapper around a type-erased async machine — the async analogue of
 /// [`Machine`](crate::fsm::Machine).
 pub struct MachineAsync<E, U> {
@@ -242,10 +238,6 @@ where
     }
     machine
 }
-
-// -----------------------------------------------------------------------------
-// Optional `tokio` convenience.
-// -----------------------------------------------------------------------------
 
 /// Internal: runs an asynchronous transition action.
 ///
