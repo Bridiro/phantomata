@@ -1,16 +1,15 @@
 #![allow(unused)]
 
-use fsm_rs::{define_fsm, FSM};
+use phantomata::{define_fsm, FSM};
 
 enum Event {
     Go,
 }
 struct A;
 
-// `A` is declared twice -> compile error.
+// A diagram is requested but the machine has no name -> compile error.
 define_fsm!(FSM<Event, ()>, {
     A => { Event::Go => A => |_, _| {} },
-    A => { Event::Go => A => |_, _| {} },
-});
+}, diagram = mermaid);
 
 fn main() {}

@@ -1,45 +1,10 @@
-[package]
-name = "fsm-rs"
+[workspace]
+resolver = "2"
+members = ["crates/phantomata", "crates/phantomata-macros"]
+
+[workspace.package]
+authors = ["Alessandro Bridi <ale.bridi15@gmail.com>"]
 version = "0.1.0"
 edition = "2024"
-description = "A flexible, type-state finite state machine that is no_std/embedded friendly and async-ready."
 license = "MIT"
-repository = "https://github.com/Bridiro/fsm-rs"
-readme = "README.md"
-keywords = ["fsm", "state-machine", "async", "embedded", "no_std"]
-categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
-
-[dependencies]
-fsm-rs-macros = { version = "0.1.0", path = "fsm-rs-macros" }
-log = { version = "0.4", optional = true, default-features = false }
-tokio = { version = "1", optional = true, default-features = false, features = ["sync"] }
-
-[dev-dependencies]
-tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
-trybuild = "1"
-
-[features]
-default = ["std"]
-# Enable the standard library. Turns off `#![no_std]` and, for convenience,
-# enables the `send` feature so machines can be moved across threads / spawned.
-std = ["send"]
-# Require `Send` on states, events and contexts. Needed for multi-threaded
-# executors such as the default `tokio` runtime; leave it off for single-core
-# embedded executors (e.g. embassy) to allow non-`Send` peripherals.
-send = []
-# Async transitions (`define_fsm_async!`, `MachineAsync`, `run`, `EventSource`).
-async = []
-# Emit a `log::trace!` line on every transition.
-log = ["dep:log"]
-# Ready-made `EventSource` implementation for `tokio::sync::mpsc::Receiver`.
-tokio = ["dep:tokio", "async", "std", "send"]
-# Let `define_fsm!`'s `out = "..."` diagrams actually be written to disk at
-# compile time. Off by default so ordinary builds never touch the source tree;
-# the rustdoc diagram doc-comment is emitted regardless.
-diagram = ["fsm-rs-macros/diagram"]
-
-[package.metadata.docs.rs]
-all-features = true
-
-[workspace]
-members = ["fsm-rs-macros"]
+repository = "https://github.com/Bridiro/phantomata"

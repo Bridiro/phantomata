@@ -300,7 +300,7 @@ pub fn diagram_marker(name: &Ident, mermaid: Option<&str>, dot: Option<&str>) ->
 }
 
 /// Writes the diagram file(s) at compile time. A no-op unless the `diagram`
-/// feature of this macro crate is enabled (driven by `fsm-rs`'s `diagram`
+/// feature of this macro crate is enabled (driven by `phantomata`'s `diagram`
 /// feature), so ordinary builds never touch the source tree.
 pub fn write_files(out: &LitStr, mermaid: Option<&str>, dot: Option<&str>) -> syn::Result<()> {
     #[cfg(feature = "diagram")]

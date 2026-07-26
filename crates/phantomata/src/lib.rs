@@ -28,7 +28,7 @@
 //! Disable the defaults and (usually) enable `async`:
 //!
 //! ```toml
-//! fsm-rs = { version = "0.1", default-features = false, features = ["async"] }
+//! phantomata = { version = "0.1", default-features = false, features = ["async"] }
 //! ```
 //!
 //! The crate is `#![no_std]` but **requires an allocator**: the type-erasure at
@@ -41,7 +41,7 @@
 //! # Example: a turnstile
 //!
 //! ```
-//! use fsm_rs::{define_fsm, FSM, Machine};
+//! use phantomata::{define_fsm, FSM, Machine};
 //!
 //! // Events the machine reacts to.
 //! enum Event {
@@ -150,7 +150,7 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// for hardware/IO transitions that can fail.
 ///
 /// ```
-/// use fsm_rs::{define_fsm, FSM, Machine};
+/// use phantomata::{define_fsm, FSM, Machine};
 ///
 /// enum Event { Validate }
 /// struct Idle;
@@ -189,7 +189,7 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// # Basic example
 ///
 /// ```
-/// use fsm_rs::{define_fsm, FSM, Machine};
+/// use phantomata::{define_fsm, FSM, Machine};
 ///
 /// enum Event { Start, Payload(u32), Stop }
 /// struct Idle;
@@ -217,7 +217,7 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// m.handle(Event::Stop);
 /// assert!(m.state_name().ends_with("Idle"));
 /// ```
-pub use fsm_rs_macros::define_fsm;
+pub use phantomata_macros::define_fsm;
 
 /// Declares the **asynchronous** transition table for a state machine.
 ///
@@ -236,8 +236,8 @@ pub use fsm_rs_macros::define_fsm;
 /// ```
 /// # #[cfg(feature = "async")] {
 /// # async fn demo() {
-/// use fsm_rs::{define_fsm_async, FSM};
-/// use fsm_rs::asynchronous::MachineAsync;
+/// use phantomata::{define_fsm_async, FSM};
+/// use phantomata::asynchronous::MachineAsync;
 ///
 /// enum Event { Open, Close }
 /// struct Closed;
@@ -262,4 +262,4 @@ pub use fsm_rs_macros::define_fsm;
 /// # }
 /// ```
 #[cfg(feature = "async")]
-pub use fsm_rs_macros::define_fsm_async;
+pub use phantomata_macros::define_fsm_async;

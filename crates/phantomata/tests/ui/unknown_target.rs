@@ -1,6 +1,6 @@
 #![allow(unused)]
 
-use fsm_rs::{define_fsm, FSM};
+use phantomata::{define_fsm, FSM};
 
 enum Event {
     Go,

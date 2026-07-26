@@ -180,7 +180,7 @@ impl<E, U> MachineAsync<E, U> {
 ///
 /// ```
 /// # #[cfg(feature = "async")] {
-/// use fsm_rs::asynchronous::EventSource;
+/// use phantomata::asynchronous::EventSource;
 ///
 /// struct Replay<'a, E>(core::slice::Iter<'a, E>);
 ///
@@ -206,8 +206,8 @@ pub trait EventSource<E> {
 /// ```
 /// # #[cfg(feature = "async")] {
 /// # async fn demo() {
-/// use fsm_rs::{define_fsm_async, FSM};
-/// use fsm_rs::asynchronous::{run, EventSource, MachineAsync};
+/// use phantomata::{define_fsm_async, FSM};
+/// use phantomata::asynchronous::{run, EventSource, MachineAsync};
 ///
 /// enum Event { Toggle }
 /// struct Off;

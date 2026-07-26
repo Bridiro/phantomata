@@ -1,0 +1,43 @@
+[package]
+name = "phantomata"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "A flexible, type-state finite state machine that is no_std/embedded friendly and async-ready."
+readme = "README.md"
+keywords = ["fsm", "state-machine", "async", "embedded", "no_std"]
+categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
+
+[dependencies]
+phantomata-macros = { version = "0.1.0", path = "../phantomata-macros" }
+log = { version = "0.4", optional = true, default-features = false }
+tokio = { version = "1", optional = true, default-features = false, features = ["sync"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
+trybuild = "1"
+
+[features]
+default = ["std"]
+# Enable the standard library. Turns off `#![no_std]` and, for convenience,
+# enables the `send` feature so machines can be moved across threads / spawned.
+std = ["send"]
+# Require `Send` on states, events and contexts. Needed for multi-threaded
+# executors such as the default `tokio` runtime; leave it off for single-core
+# embedded executors (e.g. embassy) to allow non-`Send` peripherals.
+send = []
+# Async transitions (`define_fsm_async!`, `MachineAsync`, `run`, `EventSource`).
+async = []
+# Emit a `log::trace!` line on every transition.
+log = ["dep:log"]
+# Ready-made `EventSource` implementation for `tokio::sync::mpsc::Receiver`.
+tokio = ["dep:tokio", "async", "std", "send"]
+# Let `define_fsm!`'s `out = "..."` diagrams actually be written to disk at
+# compile time. Off by default so ordinary builds never touch the source tree;
+# the rustdoc diagram doc-comment is emitted regardless.
+diagram = ["phantomata-macros/diagram"]
+
+[package.metadata.docs.rs]
+all-features = true

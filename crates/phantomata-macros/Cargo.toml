@@ -1,0 +1,24 @@
+[package]
+name = "phantomata-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Procedural macros for the phantomata crate (transition DSL, validation, diagram export)."
+keywords = ["fsm", "state-machine", "async", "embedded"]
+categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"
+proc-macro-crate = "3"
+
+[features]
+# When enabled, `out = "..."` diagram files are written to disk at compile time.
+# Toggled through the `phantomata` crate's own `diagram` feature.
+diagram = []

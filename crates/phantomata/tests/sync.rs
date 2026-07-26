@@ -1,7 +1,7 @@
 //! Integration tests for the synchronous state machine.
 
-use fsm_rs::fsm::{ErasedState, HandleEvent};
-use fsm_rs::{define_fsm, Machine, FSM};
+use phantomata::fsm::{ErasedState, HandleEvent};
+use phantomata::{define_fsm, Machine, FSM};
 
 // A small "media player" machine used across several tests.
 #[derive(Debug, PartialEq)]

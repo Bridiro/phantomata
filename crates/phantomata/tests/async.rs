@@ -7,8 +7,8 @@
 
 #![cfg(feature = "async")]
 
-use fsm_rs::asynchronous::{run, EventSource, MachineAsync};
-use fsm_rs::{define_fsm_async, FSM};
+use phantomata::asynchronous::{run, EventSource, MachineAsync};
+use phantomata::{define_fsm_async, FSM};
 
 #[derive(Debug)]
 enum Event {

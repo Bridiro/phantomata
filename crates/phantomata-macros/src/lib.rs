@@ -1,7 +1,7 @@
-//! Procedural macros backing the [`fsm-rs`](https://crates.io/crates/fsm-rs)
+//! Procedural macros backing the [`phantomata`](https://crates.io/crates/phantomata)
 //! crate.
 //!
-//! You almost never depend on this crate directly — `fsm-rs` re-exports
+//! You almost never depend on this crate directly — `phantomata` re-exports
 //! [`define_fsm!`] and [`define_fsm_async!`], and its documentation is the place
 //! to look for the DSL, examples and diagram/validation details.
 
@@ -17,7 +17,7 @@ use parse::FsmInput;
 
 /// Declares the synchronous transition table for a state machine.
 ///
-/// See the `fsm-rs` crate documentation for the full DSL, diagram export and
+/// See the `phantomata` crate documentation for the full DSL, diagram export and
 /// validation behaviour.
 #[proc_macro]
 pub fn define_fsm(input: TokenStream) -> TokenStream {
@@ -25,9 +25,9 @@ pub fn define_fsm(input: TokenStream) -> TokenStream {
 }
 
 /// Declares the asynchronous transition table for a state machine (requires the
-/// `async` feature of `fsm-rs`).
+/// `async` feature of `phantomata`).
 ///
-/// See the `fsm-rs` crate documentation for details.
+/// See the `phantomata` crate documentation for details.
 #[proc_macro]
 pub fn define_fsm_async(input: TokenStream) -> TokenStream {
     expand(input, true)
@@ -70,15 +70,15 @@ fn expand_inner(input: &FsmInput, is_async: bool) -> syn::Result<TokenStream2> {
     Ok(out)
 }
 
-/// Resolves how to name the `fsm-rs` runtime crate in generated code, honouring
-/// a renamed dependency. Falls back to `::fsm_rs`, which also resolves inside
-/// `fsm-rs`'s own integration tests and doctests.
+/// Resolves how to name the `phantomata` runtime crate in generated code, honouring
+/// a renamed dependency. Falls back to `::phantomata`, which also resolves inside
+/// `phantomata`'s own integration tests and doctests.
 fn crate_path() -> TokenStream2 {
-    match proc_macro_crate::crate_name("fsm-rs") {
+    match proc_macro_crate::crate_name("phantomata") {
         Ok(proc_macro_crate::FoundCrate::Name(name)) => {
             let ident = Ident::new(&name, Span::call_site());
             quote!(::#ident)
         }
-        _ => quote!(::fsm_rs),
+        _ => quote!(::phantomata),
     }
 }

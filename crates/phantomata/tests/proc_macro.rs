@@ -1,7 +1,7 @@
 //! Tests for the proc-macro front-end: fallible (result-branching) transitions
 //! and diagram export.
 
-use fsm_rs::{define_fsm, Machine, FSM};
+use phantomata::{define_fsm, Machine, FSM};
 
 // ---------------------------------------------------------------------------
 // Fallible transitions: the action returns a `Result`, and the machine branches

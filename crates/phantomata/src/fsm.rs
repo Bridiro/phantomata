@@ -75,7 +75,7 @@ impl<S, E, U> FSM<S, E, U> {
     /// on embedded targets.
     ///
     /// ```
-    /// use fsm_rs::FSM;
+    /// use phantomata::FSM;
     /// struct Idle;
     /// enum Event { Tick }
     /// let fsm = FSM::<Idle, Event, u32>::new(Some(0));
@@ -190,7 +190,7 @@ where
 /// events through a `&mut self` method instead of juggling the `Box` yourself.
 ///
 /// ```
-/// use fsm_rs::{define_fsm, FSM, Machine};
+/// use phantomata::{define_fsm, FSM, Machine};
 ///
 /// enum Event { Go, Stop }
 /// struct Red;
