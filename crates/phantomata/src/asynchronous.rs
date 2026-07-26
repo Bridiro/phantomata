@@ -262,6 +262,7 @@ where
 /// Lets a [`tokio::sync::mpsc::Receiver`] be used directly as an
 /// [`EventSource`], so you can write `run(machine, rx).await`.
 #[cfg(feature = "tokio")]
+#[cfg_attr(docsrs, doc(cfg(feature = "tokio")))]
 impl<E> EventSource<E> for tokio::sync::mpsc::Receiver<E> {
     async fn next(&mut self) -> Option<E> {
         self.recv().await

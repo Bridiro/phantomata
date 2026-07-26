@@ -18,9 +18,9 @@
 //! |-----------|:-------:|--------|
 //! | `std`     | ✓       | Enables the standard library and (for convenience) `send`. |
 //! | `send`    | via `std` | Requires `Send` on states/events/context; makes machines spawnable on multi-threaded executors. Turn it **off** for single-core embedded executors that use non-`Send` peripherals. |
-//! | `async`   |         | Async transitions: [`define_fsm_async!`], [`MachineAsync`](asynchronous::MachineAsync), [`run`](asynchronous::run), [`EventSource`](asynchronous::EventSource). |
+//! | `async`   |         | Async transitions: `define_fsm_async!`, `MachineAsync`, `run`, `EventSource` (in the `asynchronous` module). |
 //! | `log`     |         | Emits a `log::trace!` line on every transition. |
-//! | `tokio`   |         | An [`EventSource`](asynchronous::EventSource) impl for `tokio::sync::mpsc::Receiver`. Implies `async`, `std`, `send`. |
+//! | `tokio`   |         | An `EventSource` impl for `tokio::sync::mpsc::Receiver`. Implies `async`, `std`, `send`. |
 //! | `diagram` |         | Write configured `out = "..."` [`define_fsm!`] diagrams to disk at compile time. |
 //!
 //! ## Using it on a microcontroller
@@ -95,6 +95,7 @@
 //! ```
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(clippy::upper_case_acronyms)]
@@ -108,6 +109,7 @@ pub extern crate alloc;
 pub mod fsm;
 
 #[cfg(feature = "async")]
+#[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub mod asynchronous;
 
 pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
@@ -262,4 +264,5 @@ pub use phantomata_macros::define_fsm;
 /// # }
 /// ```
 #[cfg(feature = "async")]
+#[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub use phantomata_macros::define_fsm_async;

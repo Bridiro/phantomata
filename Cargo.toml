@@ -6,5 +6,6 @@ members = ["crates/phantomata", "crates/phantomata-macros"]
 authors = ["Alessandro Bridi <ale.bridi15@gmail.com>"]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/Bridiro/phantomata"

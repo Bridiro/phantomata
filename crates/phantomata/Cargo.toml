@@ -2,6 +2,7 @@
 name = "phantomata"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
@@ -41,3 +42,5 @@ diagram = ["phantomata-macros/diagram"]
 
 [package.metadata.docs.rs]
 all-features = true
+# Enables the `#[doc(cfg(..))]` "available on feature X" badges on docs.rs.
+rustdoc-args = ["--cfg", "docsrs"]
