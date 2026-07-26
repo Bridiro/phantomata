@@ -21,6 +21,7 @@
 //! | `async`   |         | Async transitions: [`define_fsm_async!`], [`MachineAsync`](asynchronous::MachineAsync), [`run`](asynchronous::run), [`EventSource`](asynchronous::EventSource). |
 //! | `log`     |         | Emits a `log::trace!` line on every transition. |
 //! | `tokio`   |         | An [`EventSource`](asynchronous::EventSource) impl for `tokio::sync::mpsc::Receiver`. Implies `async`, `std`, `send`. |
+//! | `diagram` |         | Write configured `out = "..."` [`define_fsm!`] diagrams to disk at compile time. |
 //!
 //! ## Using it on a microcontroller
 //!
@@ -116,39 +117,76 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// # Syntax
 ///
 /// ```text
-/// define_fsm!(FSM<EventType, ContextType>, {
+/// define_fsm!( [Name =] FSM<EventType, ContextType>, {
 ///     StateA => {
-///         PATTERN => NextState => ACTION,
-///         PATTERN => NextState => ACTION,
+///         PATTERN => NextState              => ACTION,   // infallible
+///         PATTERN => OkState else ErrState  => ACTION,   // fallible (see below)
 ///     },
-///     StateB => {
-///         PATTERN => NextState => ACTION,
-///     },
-/// });
+///     StateB => { /* terminal states may have an empty block */ },
+/// } [, diagram = mermaid | dot | [mermaid, dot] ] [, out = "docs/name"] );
 /// ```
 ///
+/// * `Name` is an optional machine name. It is only required when a diagram is
+///   requested; otherwise omit it and write `FSM<Event, Context>` directly.
 /// * `EventType` / `ContextType` are the `E` and `U` type parameters of
-///   [`FSM`](crate::FSM).
-/// * `StateA`, `NextState`, … are the zero-sized state marker types.
-/// * `PATTERN` is an ordinary `match` pattern used **only to select the arm**.
-///   Prefer non-binding forms (`Event::Coin`, `Event::Move(_)`,
-///   `Event::Key { .. }`): the event itself is handed to the action, so binding
-///   in the pattern is both unnecessary and — because it would move data out of
-///   the event before the action receives it — a compile error.
+///   [`FSM`].
+/// * `StateA`, `NextState`, … are the zero-sized state marker types. **Every**
+///   state used as a target must have its own `=> { .. }` block (an empty block
+///   for terminal states); a missing one is a compile error with a clear message.
+/// * `PATTERN` is a `match` pattern used **only to select the arm**. Prefer
+///   non-binding forms (`Event::Coin`, `Event::Move(_)`): the event is handed to
+///   the action by value, so destructure it there.
 /// * `ACTION` is a closure `|machine, event| { .. }` run *before* the transition
-///   takes effect. It receives `&mut FSM<ThisState, E, U>` and the event **by
-///   value** (so it may inspect or move the event's payload), and its return
-///   value is ignored.
+///   takes effect, receiving `&mut FSM<ThisState, E, U>` and the event **by
+///   value**.
 ///
-/// Any event that matches no pattern in a state leaves the machine unchanged, so
-/// you do not need to write a catch-all arm.
+/// Any event matching no pattern leaves the machine unchanged — no catch-all
+/// needed.
 ///
-/// # Safety of transitions
+/// # Fallible transitions
 ///
-/// A `=> NextState` target that has no transition table of its own fails to
-/// compile, so misspelled or forgotten states are caught by the type checker.
+/// Writing `=> OkState else ErrState =>` makes the action return a
+/// [`Result`]: `Ok(_)` routes to `OkState`, `Err(_)` to `ErrState`. This is ideal
+/// for hardware/IO transitions that can fail.
 ///
-/// # Example
+/// ```
+/// use fsm_rs::{define_fsm, FSM, Machine};
+///
+/// enum Event { Validate }
+/// struct Idle;
+/// struct Active;
+/// struct Faulted;
+///
+/// define_fsm!(FSM<Event, i32>, {
+///     Idle => {
+///         Event::Validate => Active else Faulted => |m, _| -> Result<(), ()> {
+///             match m.user_data { Some(n) if n >= 0 => Ok(()), _ => Err(()) }
+///         },
+///     },
+///     Active => {},
+///     Faulted => {},
+/// });
+///
+/// let mut ok = Machine::from_state::<Idle>(Some(1));
+/// ok.handle(Event::Validate);
+/// assert!(ok.state_name().ends_with("Active"));
+///
+/// let mut bad = Machine::from_state::<Idle>(Some(-1));
+/// bad.handle(Event::Validate);
+/// assert!(bad.state_name().ends_with("Faulted"));
+/// ```
+///
+/// # Diagrams & validation
+///
+/// Adding `, diagram = mermaid` (or `dot`, or `[mermaid, dot]`) requires a `Name`
+/// and attaches the rendered diagram as a rustdoc doc-comment on a generated
+/// `pub enum Name {}` — with **zero runtime footprint**. Adding `, out =
+/// "docs/name"` additionally writes `docs/name.mmd` / `docs/name.dot` to disk at
+/// compile time, but only when the crate's `diagram` feature is enabled (so
+/// ordinary builds never touch the source tree). The macro also validates the
+/// table at compile time (unknown targets, duplicate states, duplicate patterns).
+///
+/// # Basic example
 ///
 /// ```
 /// use fsm_rs::{define_fsm, FSM, Machine};
@@ -162,7 +200,6 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 ///         Event::Start => Running => |_, _| {},
 ///     },
 ///     Running => {
-///         // The event is available by value, so we can read its payload.
 ///         Event::Payload(_) => Running => |m, event| {
 ///             if let (Some(total), Event::Payload(n)) = (m.user_data.as_mut(), event) {
 ///                 *total += n;
@@ -180,65 +217,18 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// m.handle(Event::Stop);
 /// assert!(m.state_name().ends_with("Idle"));
 /// ```
-#[macro_export]
-macro_rules! define_fsm {
-    (
-        $struct:ident<$event:ty, $user:ty>, {
-            $(
-                $state:ty => {
-                    $(
-                        $pattern:pat => $next:ty => $action:expr
-                    ),* $(,)?
-                }
-            ),* $(,)?
-        }
-    ) => {
-        $(
-            impl $crate::fsm::HandleEvent<$event, $user> for $struct<$state, $event, $user> {
-                #[allow(unreachable_patterns)]
-                fn handle_event(
-                    mut self: $crate::alloc::boxed::Box<Self>,
-                    event: $event,
-                ) -> $crate::alloc::boxed::Box<dyn $crate::fsm::ErasedState<$event, $user>> {
-                    match event {
-                        $(
-                            $pattern => {
-                                $crate::fsm::__trace_transition(
-                                    ::core::stringify!($state),
-                                    ::core::stringify!($next),
-                                );
-                                $crate::fsm::__apply_action::<$state, $event, $user, _, _>(
-                                    $action,
-                                    &mut *self,
-                                    event,
-                                );
-                                (*self).transition::<$next>()
-                            }
-                        )*
-                        _ => {
-                            $crate::fsm::__trace_ignored(::core::stringify!($state));
-                            let __erased: $crate::alloc::boxed::Box<
-                                dyn $crate::fsm::ErasedState<$event, $user>,
-                            > = self;
-                            __erased
-                        }
-                    }
-                }
-            }
-        )*
-    };
-}
+pub use fsm_rs_macros::define_fsm;
 
 /// Declares the **asynchronous** transition table for a state machine.
 ///
-/// Requires the `async` feature. This is the async twin of [`define_fsm!`]; the
-/// only difference is that each `ACTION` is an **async closure**
-/// (`async move |machine, event| { .. }`) whose future is awaited before the
-/// transition takes effect.
+/// Requires the `async` feature. The async twin of [`define_fsm!`]: every
+/// `ACTION` is an **async closure** (`async move |machine, event| { .. }`) whose
+/// future is awaited before the transition takes effect. Fallible transitions
+/// (`=> Ok else Err =>`) work identically, with the action returning a `Result`.
 ///
-/// See [`define_fsm!`] for the full description of the syntax and the
-/// compile-time guarantees, and [`asynchronous`](crate::asynchronous) for the
-/// driver ([`run`](crate::asynchronous::run) /
+/// See [`define_fsm!`] for the full syntax, diagram and validation behaviour, and
+/// [`asynchronous`] for the driver
+/// ([`run`](crate::asynchronous::run) /
 /// [`EventSource`](crate::asynchronous::EventSource)).
 ///
 /// # Example
@@ -272,54 +262,4 @@ macro_rules! define_fsm {
 /// # }
 /// ```
 #[cfg(feature = "async")]
-#[macro_export]
-macro_rules! define_fsm_async {
-    (
-        $struct:ident<$event:ty, $user:ty>, {
-            $(
-                $state:ty => {
-                    $(
-                        $pattern:pat => $next:ty => $action:expr
-                    ),* $(,)?
-                }
-            ),* $(,)?
-        }
-    ) => {
-        $(
-            impl $crate::asynchronous::HandleEventAsync<$event, $user>
-                for $struct<$state, $event, $user>
-            {
-                fn handle_event(
-                    mut self: $crate::alloc::boxed::Box<Self>,
-                    event: $event,
-                ) -> $crate::asynchronous::StateFuture<$event, $user> {
-                    $crate::alloc::boxed::Box::pin(async move {
-                        #[allow(unreachable_patterns)]
-                        match event {
-                            $(
-                                $pattern => {
-                                    $crate::fsm::__trace_transition(
-                                        ::core::stringify!($state),
-                                        ::core::stringify!($next),
-                                    );
-                                    $crate::asynchronous::__apply_action::<
-                                        $state, $event, $user, _,
-                                    >($action, &mut *self, event)
-                                    .await;
-                                    (*self).transition_async::<$next>()
-                                }
-                            )*
-                            _ => {
-                                $crate::fsm::__trace_ignored(::core::stringify!($state));
-                                let __erased: $crate::alloc::boxed::Box<
-                                    dyn $crate::asynchronous::ErasedStateAsync<$event, $user>,
-                                > = self;
-                                __erased
-                            }
-                        }
-                    })
-                }
-            }
-        )*
-    };
-}
+pub use fsm_rs_macros::define_fsm_async;

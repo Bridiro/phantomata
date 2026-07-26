@@ -10,11 +10,13 @@ keywords = ["fsm", "state-machine", "async", "embedded", "no_std"]
 categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
 
 [dependencies]
+fsm-rs-macros = { version = "0.1.0", path = "fsm-rs-macros" }
 log = { version = "0.4", optional = true, default-features = false }
 tokio = { version = "1", optional = true, default-features = false, features = ["sync"] }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros", "time"] }
+trybuild = "1"
 
 [features]
 default = ["std"]
@@ -31,6 +33,13 @@ async = []
 log = ["dep:log"]
 # Ready-made `EventSource` implementation for `tokio::sync::mpsc::Receiver`.
 tokio = ["dep:tokio", "async", "std", "send"]
+# Let `define_fsm!`'s `out = "..."` diagrams actually be written to disk at
+# compile time. Off by default so ordinary builds never touch the source tree;
+# the rustdoc diagram doc-comment is emitted regardless.
+diagram = ["fsm-rs-macros/diagram"]
 
 [package.metadata.docs.rs]
 all-features = true
+
+[workspace]
+members = ["fsm-rs-macros"]

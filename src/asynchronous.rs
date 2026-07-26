@@ -239,22 +239,24 @@ where
     machine
 }
 
-/// Internal: runs an asynchronous transition action.
+/// Internal: runs an asynchronous transition action and returns its output.
 ///
 /// The async analogue of [`__apply_action`](crate::fsm::__apply_action): passing
 /// the state/event/context types explicitly pins the closure's parameter types,
-/// so the user can write `async move |m, event| { .. }` without annotations.
+/// so the user can write `async move |m, event| { .. }` without annotations. The
+/// return value `R` is discarded by infallible transitions and inspected by
+/// fallible (`Result`-returning) ones.
 ///
 /// The [`AsyncFnOnce`] bound (rather than `FnOnce(..) -> impl Future`) is what
 /// lets the action's future borrow the `&mut FSM` argument across `.await`
 /// points.
 #[doc(hidden)]
 #[inline(always)]
-pub async fn __apply_action<S, E, U, F>(action: F, machine: &mut FSM<S, E, U>, event: E)
+pub async fn __apply_action<S, E, U, R, F>(action: F, machine: &mut FSM<S, E, U>, event: E) -> R
 where
-    F: AsyncFnOnce(&mut FSM<S, E, U>, E),
+    F: AsyncFnOnce(&mut FSM<S, E, U>, E) -> R,
 {
-    action(machine, event).await;
+    action(machine, event).await
 }
 
 /// Lets a [`tokio::sync::mpsc::Receiver`] be used directly as an

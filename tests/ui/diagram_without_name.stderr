@@ -1,0 +1,5 @@
+error: a diagram requires a machine name; write `define_fsm!(Name = FSM<..>, { .. }, diagram = ..)`
+  --> tests/ui/diagram_without_name.rs:13:2
+   |
+13 | }, diagram = mermaid);
+   |  ^

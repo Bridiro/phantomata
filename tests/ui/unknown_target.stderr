@@ -1,0 +1,5 @@
+error: transition target `B` has no `B => { .. }` block in this machine
+  --> tests/ui/unknown_target.rs:12:25
+   |
+12 |     A => { Event::Go => B => |_, _| {} },
+   |                         ^

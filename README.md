@@ -92,6 +92,48 @@ let machine = run(machine, my_event_source).await;
 With the `tokio` feature, a `tokio::sync::mpsc::Receiver` is itself an
 `EventSource`, so you can write `run(machine, rx).await`.
 
+## Fallible transitions
+
+A transition whose action returns a `Result` can branch to a different state on
+success and on failure — ideal for hardware/IO steps that can fail:
+
+```rust,ignore
+define_fsm!(FSM<Cmd, Config>, {
+    Idle => {
+        // Ok -> Connected, Err -> Faulted
+        Cmd::Connect => Connected else Faulted => |m, _| -> Result<(), Error> {
+            open_socket(m.user_data.as_ref().unwrap())
+        },
+    },
+    Connected => { /* ... */ },
+    Faulted   => { /* ... */ },
+});
+```
+
+## Diagrams & validation
+
+The DSL is backed by a procedural macro, so it can check your machine and draw it
+at **compile time** (the macro crate is a host-only build dependency — it never
+reaches your embedded binary).
+
+Name the machine and ask for a diagram:
+
+```rust,ignore
+define_fsm!(Turnstile = FSM<Event, Counters>, {
+    Locked   => { Event::Coin => Unlocked => |_, _| {} },
+    Unlocked => { Event::Push => Locked   => |_, _| {} },
+}, diagram = [mermaid, dot], out = "docs/turnstile");
+```
+
+* The rendered Mermaid/DOT is attached as a rustdoc doc-comment on a generated,
+  zero-sized `pub enum Turnstile {}` — **no runtime footprint**.
+* With the `diagram` feature enabled, `docs/turnstile.mmd` and `docs/turnstile.dot`
+  are also written to disk (kept off by default so ordinary builds never touch the
+  source tree). Mermaid renders natively on GitHub.
+
+Validation runs on every build and reports, with precise spans: transition targets
+that have no state block, duplicate state blocks, and duplicate patterns.
+
 ## Feature flags
 
 | feature   | default | effect |
@@ -101,6 +143,7 @@ With the `tokio` feature, a `tokio::sync::mpsc::Receiver` is itself an
 | `async`   |         | Async transitions: `define_fsm_async!`, `MachineAsync`, `run`, `EventSource`. |
 | `log`     |         | Emits a `log::trace!` line on every transition. |
 | `tokio`   |         | An `EventSource` impl for `tokio::sync::mpsc::Receiver`. Implies `async`, `std`, `send`. |
+| `diagram` |         | Write configured `out = "..."` diagram files to disk at compile time. (The rustdoc diagram is emitted regardless.) |
 
 ## Embedded / `no_std`
 
@@ -118,4 +161,4 @@ which is what single-core executors such as [embassy](https://embassy.dev) want.
 
 ## License
 
-Licensed under either of Apache-2.0 or MIT at your option.
+Licensed under the MIT license.

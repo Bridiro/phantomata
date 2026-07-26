@@ -145,3 +145,39 @@ async fn tokio_channel_event_source() {
     assert!(machine.state_name().ends_with("Connected"));
     assert_eq!(machine.context().unwrap().bytes, 123);
 }
+
+// ---------------------------------------------------------------------------
+// Fallible async transitions: the async action returns a `Result` and the
+// machine branches accordingly.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug)]
+enum Probe {
+    Check,
+}
+
+struct Start;
+struct Good;
+struct Bad;
+
+define_fsm_async!(FSM<Probe, bool>, {
+    Start => {
+        Probe::Check => Good else Bad => async move |m, _| -> Result<(), ()> {
+            tokio::task::yield_now().await;
+            if m.user_data == Some(true) { Ok(()) } else { Err(()) }
+        },
+    },
+    Good => {},
+    Bad => {},
+});
+
+#[tokio::test]
+async fn async_fallible_branches() {
+    let mut ok = MachineAsync::from_state::<Start>(Some(true));
+    ok.handle(Probe::Check).await;
+    assert!(ok.state_name().ends_with("Good"));
+
+    let mut bad = MachineAsync::from_state::<Start>(Some(false));
+    bad.handle(Probe::Check).await;
+    assert!(bad.state_name().ends_with("Bad"));
+}

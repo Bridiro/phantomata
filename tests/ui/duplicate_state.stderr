@@ -1,0 +1,5 @@
+error: duplicate state block `A`
+  --> tests/ui/duplicate_state.rs:13:5
+   |
+13 |     A => { Event::Go => A => |_, _| {} },
+   |     ^

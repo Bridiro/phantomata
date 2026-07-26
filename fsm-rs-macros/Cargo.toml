@@ -1,0 +1,21 @@
+[package]
+name = "fsm-rs-macros"
+version = "0.1.0"
+edition = "2024"
+description = "Procedural macros for the fsm-rs crate (transition DSL, validation, diagram export)."
+license = "MIT"
+repository = "https://github.com/Bridiro/fsm-rs"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"
+proc-macro-crate = "3"
+
+[features]
+# When enabled, `out = "..."` diagram files are written to disk at compile time.
+# Toggled through the `fsm-rs` crate's own `diagram` feature.
+diagram = []
