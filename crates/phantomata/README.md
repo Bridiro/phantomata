@@ -62,6 +62,22 @@ assert_eq!(turnstile.context().unwrap().coins, 1);
 * Any event that matches no pattern leaves the machine unchanged; no catch-all
   arm needed.
 
+## Which state?
+
+Give the machine a name and the macro also generates an enum with its states,
+which `Machine::state` returns. It is a plain `Copy` value to `match` on, compare,
+or send to other tasks:
+
+```rust,ignore
+define_fsm!(Turnstile = FSM<Event, Counters>, { /* Locked, Unlocked */ });
+
+match turnstile.state() {
+    Some(Turnstile::Locked) => show("insert a coin"),
+    Some(Turnstile::Unlocked) => show("push"),
+    None => {} // the enum of another machine
+}
+```
+
 ## Async
 
 Enable the `async` feature and use `define_fsm_async!`. Actions become **async
@@ -125,8 +141,9 @@ define_fsm!(Turnstile = FSM<Event, Counters>, {
 }, diagram = [mermaid, dot], out = "docs/turnstile");
 ```
 
-* The rendered Mermaid/DOT is attached as a rustdoc doc-comment on a generated,
-  zero-sized `pub enum Turnstile {}` — **no runtime footprint**.
+* The rendered Mermaid/DOT is attached as a rustdoc doc-comment on the generated
+  `pub enum Turnstile` (see [Which state?](#which-state)) — **no runtime
+  footprint**.
 * With the `diagram` feature enabled, `docs/turnstile.mmd` and `docs/turnstile.dot`
   are also written to disk (kept off by default so ordinary builds never touch the
   source tree). Mermaid renders natively on GitHub.

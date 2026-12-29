@@ -42,10 +42,7 @@ fn fallible_err_branch() {
     assert!(m.state_name().ends_with("Broken"));
 }
 
-// This machine only exists to exercise diagram generation, so its event is
-// never actually constructed.
 #[derive(Debug)]
-#[allow(dead_code)]
 enum Ev {
     Next,
 }
@@ -61,10 +58,62 @@ define_fsm!(Traffic = FSM<Ev, ()>, {
 }, diagram = [mermaid, dot], out = "target/fsm_diagram_test/traffic");
 
 #[test]
-fn diagram_marker_type_is_generated() {
-    // The `Traffic` marker exists as a (zero-sized, uninhabited) type.
-    fn assert_type<T>() {}
-    assert_type::<Traffic>();
+fn a_named_machine_tells_its_state() {
+    let mut m = Machine::from_state::<Green>(None);
+    for state in [
+        Traffic::Green,
+        Traffic::Yellow,
+        Traffic::Red,
+        Traffic::Green,
+    ] {
+        assert_eq!(m.state(), Some(state));
+        m.handle(Ev::Next);
+    }
+}
+
+mod other {
+    pub struct Green;
+}
+
+define_fsm!(Other = FSM<Ev, ()>, {
+    other::Green => {},
+});
+
+#[test]
+fn the_enum_of_another_machine_does_not_match() {
+    // Same name, event and context, but another type.
+    let m: Machine<Ev, ()> = Machine::from_state::<Green>(None);
+    assert_eq!(m.state::<Other>(), None);
+    let m: Machine<Ev, ()> = Machine::from_state::<other::Green>(None);
+    assert_eq!(m.state(), Some(Other::Green));
+}
+
+#[derive(Debug)]
+#[allow(dead_code)]
+enum Payload {
+    Resume(Traffic),
+}
+
+struct Paused;
+struct Running;
+
+define_fsm!(Labels = FSM<Payload, ()>, {
+    Paused => { Payload::Resume(Traffic::Red) => Running => |_, _| {} },
+    Running => {},
+}, diagram = mermaid, out = "target/fsm_diagram_test/labels");
+
+#[cfg(feature = "diagram")]
+#[test]
+fn a_label_leaves_out_the_payload() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/target/fsm_diagram_test/labels.mmd"
+    );
+    let mermaid = std::fs::read_to_string(path).expect("mermaid file written");
+    assert!(
+        mermaid.contains("Paused --> Running : Resume\n"),
+        "{mermaid}"
+    );
 }
 
 #[cfg(feature = "diagram")]

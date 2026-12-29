@@ -47,24 +47,29 @@ fn expand_inner(input: &FsmInput, is_async: bool) -> syn::Result<TokenStream2> {
     let cp = crate_path();
     let mut out = codegen::codegen(input, &cp, is_async);
 
+    let mut doc = None;
     if let Some(diagram) = &input.diagram {
-        let name = input.name.as_ref().ok_or_else(|| {
-            syn::Error::new(
+        if input.name.is_none() {
+            return Err(syn::Error::new(
                 diagram.span,
                 "a diagram requires a machine name; write `define_fsm!(Name = FSM<..>, { .. }, diagram = ..)`",
-            )
-        })?;
+            ));
+        }
 
         // Mermaid is the default when a diagram is configured without a format.
         let want_mermaid = diagram.mermaid || !diagram.dot;
         let mermaid = want_mermaid.then(|| codegen::build_mermaid(input));
         let dot = diagram.dot.then(|| codegen::build_dot(input));
 
-        out.extend(codegen::diagram_marker(name, mermaid.as_deref(), dot.as_deref()));
+        doc = Some(codegen::diagram_doc(mermaid.as_deref(), dot.as_deref()));
 
         if let Some(path) = &diagram.out {
             codegen::write_files(path, mermaid.as_deref(), dot.as_deref())?;
         }
+    }
+
+    if let Some(name) = &input.name {
+        out.extend(codegen::state_enum(input, &cp, name, doc.as_deref())?);
     }
 
     Ok(out)

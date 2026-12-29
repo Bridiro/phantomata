@@ -278,10 +278,9 @@ pub fn build_dot(input: &FsmInput) -> String {
     s
 }
 
-/// Emits the uninhabited, zero-sized doc marker that carries the diagram in its
-/// rustdoc — no runtime footprint.
-pub fn diagram_marker(name: &Ident, mermaid: Option<&str>, dot: Option<&str>) -> TokenStream {
-    let mut doc = String::from(" State transition diagram for this machine.\n\n");
+/// The rustdoc section that carries the diagram.
+pub fn diagram_doc(mermaid: Option<&str>, dot: Option<&str>) -> String {
+    let mut doc = String::from("\n State transition diagram for this machine.\n\n");
     if let Some(m) = mermaid {
         doc.push_str("```mermaid\n");
         doc.push_str(m);
@@ -292,11 +291,61 @@ pub fn diagram_marker(name: &Ident, mermaid: Option<&str>, dot: Option<&str>) ->
         doc.push_str(d);
         doc.push_str("```\n");
     }
-    quote! {
-        #[doc = #doc]
-        #[allow(non_camel_case_types, dead_code)]
-        pub enum #name {}
+    doc
+}
+
+/// Emits the enum of a named machine: one variant per state, named after the
+/// last segment of the state's path.
+pub fn state_enum(
+    input: &FsmInput,
+    cp: &TokenStream,
+    name: &Ident,
+    diagram: Option<&str>,
+) -> syn::Result<TokenStream> {
+    let mut variants: Vec<&Ident> = Vec::new();
+    for sb in &input.states {
+        let ident = match &sb.state {
+            Type::Path(path) => path.path.segments.last().map(|s| &s.ident),
+            _ => None,
+        };
+        let Some(ident) = ident else {
+            return Err(syn::Error::new_spanned(
+                &sb.state,
+                "a state of a named machine must be a named type",
+            ));
+        };
+        if variants.contains(&ident) {
+            return Err(syn::Error::new_spanned(
+                &sb.state,
+                format!("two states of `{name}` are called `{ident}`"),
+            ));
+        }
+        variants.push(ident);
     }
+    let states = input.states.iter().map(|sb| &sb.state);
+    let doc = format!(
+        " The states of this machine, as `Machine::state` returns them.\n{}",
+        diagram.unwrap_or_default()
+    );
+    Ok(quote! {
+        #[doc = #doc]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[allow(non_camel_case_types, missing_docs, dead_code)]
+        pub enum #name {
+            #(#variants,)*
+        }
+
+        impl #cp::fsm::StateEnum for #name {
+            fn from_type_id(id: ::core::any::TypeId) -> ::core::option::Option<Self> {
+                #(
+                    if id == ::core::any::TypeId::of::<#states>() {
+                        return ::core::option::Option::Some(Self::#variants);
+                    }
+                )*
+                ::core::option::Option::None
+            }
+        }
+    })
 }
 
 /// Writes the diagram file(s) at compile time. A no-op unless the `diagram`
@@ -349,17 +398,14 @@ fn node_id(ty: &Type) -> String {
     sanitize(&ty.to_token_stream().to_string())
 }
 
-/// Human-readable edge label from a transition pattern: the last path segment,
-/// stripped of any binding syntax (`Event::Seek(_)` -> `Seek`).
+/// Human-readable edge label from a transition pattern: the last segment of the
+/// event's path, without its payload (`Event::Resume(Mode::Idle)` -> `Resume`).
 fn pattern_label(arm: &Arm) -> String {
     let raw = arm.pattern.to_token_stream().to_string();
-    let after = raw.rsplit("::").next().unwrap_or(&raw).trim();
-    let end = after
-        .find(|c: char| c == '(' || c == '{' || c == '|' || c.is_whitespace())
-        .unwrap_or(after.len());
-    let label = after[..end].trim();
+    let path = raw.split(['(', '{', '|']).next().unwrap_or(&raw);
+    let label = path.rsplit("::").next().unwrap_or(path).trim();
     if label.is_empty() {
-        sanitize(after)
+        sanitize(&raw)
     } else {
         label.to_string()
     }

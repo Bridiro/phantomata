@@ -8,7 +8,7 @@
 //!
 //! See the [crate-level documentation](crate) for a worked example.
 
-use core::any::type_name;
+use core::any::{TypeId, type_name};
 use core::marker::PhantomData;
 
 use alloc::boxed::Box;
@@ -155,6 +155,10 @@ pub trait ErasedState<E, U>: MaybeSend {
     /// string is not guaranteed to be stable across compiler versions.
     fn state_name(&self) -> &'static str;
 
+    /// Returns the [`TypeId`] of the current state marker. [`Machine::state`]
+    /// turns it into something you can `match` on.
+    fn state_id(&self) -> TypeId;
+
     /// Borrows the context carried by the machine, if present.
     fn context(&self) -> Option<&U>;
 
@@ -177,6 +181,10 @@ where
         type_name::<S>()
     }
 
+    fn state_id(&self) -> TypeId {
+        TypeId::of::<S>()
+    }
+
     fn context(&self) -> Option<&U> {
         self.user_data.as_ref()
     }
@@ -184,6 +192,16 @@ where
     fn context_mut(&mut self) -> Option<&mut U> {
         self.user_data.as_mut()
     }
+}
+
+/// The states of one machine as a plain enum, for [`Machine::state`].
+///
+/// [`define_fsm!`](crate::define_fsm) generates the enum and implements this
+/// trait when the machine has a name (`Name = FSM<..>`).
+pub trait StateEnum: Sized {
+    /// The variant of the state marker with this [`TypeId`], or `None` if it is
+    /// not a state of this machine.
+    fn from_type_id(id: TypeId) -> Option<Self>;
 }
 
 /// An owning wrapper around a type-erased [`ErasedState`] that lets you feed
@@ -241,6 +259,34 @@ impl<E, U> Machine<E, U> {
             .as_ref()
             .map(|s| s.state_name())
             .unwrap_or("<none>")
+    }
+
+    /// Returns the current state as a variant of `N`, the enum that
+    /// [`define_fsm!`](crate::define_fsm) generates for a named machine.
+    ///
+    /// `None` means that `N` belongs to another machine.
+    ///
+    /// ```
+    /// use phantomata::{define_fsm, FSM, Machine};
+    ///
+    /// enum Event { Go, Stop }
+    /// struct Red;
+    /// struct Green;
+    ///
+    /// define_fsm!(Light = FSM<Event, ()>, {
+    ///     Red   => { Event::Go   => Green => |_, _| {} },
+    ///     Green => { Event::Stop => Red   => |_, _| {} },
+    /// });
+    ///
+    /// let mut machine = Machine::from_state::<Red>(None);
+    /// assert_eq!(machine.state(), Some(Light::Red));
+    /// machine.handle(Event::Go);
+    /// assert_eq!(machine.state(), Some(Light::Green));
+    /// ```
+    pub fn state<N: StateEnum>(&self) -> Option<N> {
+        self.state
+            .as_ref()
+            .and_then(|s| N::from_type_id(s.state_id()))
     }
 
     /// Borrows the machine's context.

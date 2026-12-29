@@ -112,7 +112,7 @@ pub mod fsm;
 #[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub mod asynchronous;
 
-pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
+pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, StateEnum, FSM};
 
 /// Declares the synchronous transition table for a state machine.
 ///
@@ -128,8 +128,10 @@ pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, FSM};
 /// } [, diagram = mermaid | dot | [mermaid, dot] ] [, out = "docs/name"] );
 /// ```
 ///
-/// * `Name` is an optional machine name. It is only required when a diagram is
-///   requested; otherwise omit it and write `FSM<Event, Context>` directly.
+/// * `Name` is an optional machine name. With it the macro also generates
+///   `pub enum Name`, with one variant per state, which [`Machine::state`]
+///   returns. A diagram requires it; otherwise you can omit it and write
+///   `FSM<Event, Context>` directly.
 /// * `EventType` / `ContextType` are the `E` and `U` type parameters of
 ///   [`FSM`].
 /// * `StateA`, `NextState`, … are the zero-sized state marker types. **Every**

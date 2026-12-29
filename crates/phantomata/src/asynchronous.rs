@@ -15,12 +15,13 @@
 //! transition tables. See the [crate-level documentation](crate) for a worked
 //! example.
 
+use core::any::TypeId;
 use core::future::Future;
 use core::pin::Pin;
 
 use alloc::boxed::Box;
 
-use crate::fsm::{MaybeSend, FSM};
+use crate::fsm::{MaybeSend, StateEnum, FSM};
 
 /// The future returned by an asynchronous transition: it resolves to the next
 /// type-erased state.
@@ -58,6 +59,9 @@ pub trait ErasedStateAsync<E, U>: MaybeSend {
     /// Returns the [type name](core::any::type_name) of the current state marker.
     fn state_name(&self) -> &'static str;
 
+    /// Returns the [`TypeId`] of the current state marker.
+    fn state_id(&self) -> TypeId;
+
     /// Borrows the machine's context, if present.
     fn context(&self) -> Option<&U>;
 
@@ -78,6 +82,10 @@ where
 
     fn state_name(&self) -> &'static str {
         core::any::type_name::<S>()
+    }
+
+    fn state_id(&self) -> TypeId {
+        TypeId::of::<S>()
     }
 
     fn context(&self) -> Option<&U> {
@@ -146,6 +154,14 @@ impl<E, U> MachineAsync<E, U> {
             .as_ref()
             .map(|s| s.state_name())
             .unwrap_or("<none>")
+    }
+
+    /// Returns the current state as a variant of the enum of a named machine,
+    /// see [`Machine::state`](crate::fsm::Machine::state).
+    pub fn state<N: StateEnum>(&self) -> Option<N> {
+        self.state
+            .as_ref()
+            .and_then(|s| N::from_type_id(s.state_id()))
     }
 
     /// Borrows the machine's context.

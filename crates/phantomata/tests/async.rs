@@ -28,7 +28,7 @@ struct Session {
     connects: u32,
 }
 
-define_fsm_async!(FSM<Event, Session>, {
+define_fsm_async!(Link = FSM<Event, Session>, {
     Disconnected => {
         Event::Connect => Connecting => async move |m, _| {
             // Simulate awaiting some I/O during the transition.
@@ -58,6 +58,7 @@ async fn async_transitions_advance_and_mutate_context() {
 
     m.handle(Event::Connect).await;
     assert!(m.state_name().ends_with("Connecting"));
+    assert_eq!(m.state(), Some(Link::Connecting));
 
     m.handle(Event::Established).await;
     assert!(m.state_name().ends_with("Connected"));
