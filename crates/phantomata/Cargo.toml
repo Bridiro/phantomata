@@ -12,7 +12,7 @@ keywords = ["fsm", "state-machine", "async", "embedded", "no_std"]
 categories = ["no-std", "embedded", "rust-patterns", "asynchronous"]
 
 [dependencies]
-phantomata-macros = { version = "0.1.0", path = "../phantomata-macros" }
+phantomata-macros = { version = "0.2.0", path = "../phantomata-macros" }
 log = { version = "0.4", optional = true, default-features = false }
 tokio = { version = "1", optional = true, default-features = false, features = ["sync"] }
 
