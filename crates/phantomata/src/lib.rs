@@ -112,7 +112,7 @@ pub mod fsm;
 #[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub mod asynchronous;
 
-pub use fsm::{ErasedState, HandleEvent, Machine, MaybeSend, StateEnum, FSM};
+pub use fsm::{ErasedState, FSM, HandleEvent, Machine, MaybeSend, StateEnum};
 
 /// Declares the synchronous transition table for a state machine.
 ///

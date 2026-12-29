@@ -268,11 +268,7 @@ pub fn build_dot(input: &FsmInput) -> String {
             EdgeKind::Ok => format!("{} [ok]", edge.label),
             EdgeKind::Err => format!("{} [err]", edge.label),
         };
-        let _ = writeln!(
-            s,
-            "    {} -> {} [label=\"{}\"];",
-            edge.from, edge.to, label
-        );
+        let _ = writeln!(s, "    {} -> {} [label=\"{}\"];", edge.from, edge.to, label);
     }
     s.push_str("}\n");
     s
@@ -357,7 +353,10 @@ pub fn write_files(out: &LitStr, mermaid: Option<&str>, dot: Option<&str>) -> sy
         use std::path::PathBuf;
 
         let manifest = std::env::var("CARGO_MANIFEST_DIR").map_err(|_| {
-            syn::Error::new(out.span(), "CARGO_MANIFEST_DIR is not set; cannot write diagram")
+            syn::Error::new(
+                out.span(),
+                "CARGO_MANIFEST_DIR is not set; cannot write diagram",
+            )
         })?;
         let base = PathBuf::from(manifest).join(out.value());
         if let Some(parent) = base.parent() {
@@ -371,7 +370,10 @@ pub fn write_files(out: &LitStr, mermaid: Option<&str>, dot: Option<&str>) -> sy
         let write = |ext: &str, contents: &str| -> syn::Result<()> {
             let path = PathBuf::from(format!("{}.{ext}", base.display()));
             std::fs::write(&path, contents).map_err(|e| {
-                syn::Error::new(out.span(), format!("failed to write `{}`: {e}", path.display()))
+                syn::Error::new(
+                    out.span(),
+                    format!("failed to write `{}`: {e}", path.display()),
+                )
             })
         };
         if let Some(m) = mermaid {
@@ -414,6 +416,12 @@ fn pattern_label(arm: &Arm) -> String {
 /// Replaces anything that is not alphanumeric or `_` with `_`.
 fn sanitize(s: &str) -> String {
     s.chars()
-        .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_alphanumeric() || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect()
 }

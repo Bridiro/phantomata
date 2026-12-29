@@ -1,7 +1,7 @@
 //! Integration tests for the synchronous state machine.
 
 use phantomata::fsm::{ErasedState, HandleEvent};
-use phantomata::{define_fsm, Machine, FSM};
+use phantomata::{FSM, Machine, define_fsm};
 
 // A small "media player" machine used across several tests.
 #[derive(Debug, PartialEq)]
@@ -119,7 +119,9 @@ fn stop_resets_position() {
 #[test]
 fn chaining_returns_self() {
     let mut m = player();
-    m.handle(Event::Play).handle(Event::Pause).handle(Event::Play);
+    m.handle(Event::Play)
+        .handle(Event::Pause)
+        .handle(Event::Play);
     assert!(m.state_name().ends_with("Playing"));
 }
 

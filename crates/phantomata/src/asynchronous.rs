@@ -21,7 +21,7 @@ use core::pin::Pin;
 
 use alloc::boxed::Box;
 
-use crate::fsm::{MaybeSend, StateEnum, FSM};
+use crate::fsm::{FSM, MaybeSend, StateEnum};
 
 /// The future returned by an asynchronous transition: it resolves to the next
 /// type-erased state.
@@ -29,8 +29,7 @@ use crate::fsm::{MaybeSend, StateEnum, FSM};
 /// With the `send` feature enabled the future is additionally `Send`, so a whole
 /// machine can be `spawn`ed on a multi-threaded executor.
 #[cfg(feature = "send")]
-pub type StateFuture<E, U> =
-    Pin<Box<dyn Future<Output = Box<dyn ErasedStateAsync<E, U>>> + Send>>;
+pub type StateFuture<E, U> = Pin<Box<dyn Future<Output = Box<dyn ErasedStateAsync<E, U>>> + Send>>;
 
 /// The future returned by an asynchronous transition: it resolves to the next
 /// type-erased state. (In this build the `send` feature is disabled, so the

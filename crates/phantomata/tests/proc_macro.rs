@@ -1,7 +1,7 @@
 //! Tests for the proc-macro front-end: fallible (result-branching) transitions
 //! and diagram export.
 
-use phantomata::{define_fsm, Machine, FSM};
+use phantomata::{FSM, Machine, define_fsm};
 
 // ---------------------------------------------------------------------------
 // Fallible transitions: the action returns a `Result`, and the machine branches
@@ -119,7 +119,10 @@ fn a_label_leaves_out_the_payload() {
 #[cfg(feature = "diagram")]
 #[test]
 fn diagram_files_are_written() {
-    let base = concat!(env!("CARGO_MANIFEST_DIR"), "/target/fsm_diagram_test/traffic");
+    let base = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/target/fsm_diagram_test/traffic"
+    );
 
     let mermaid = std::fs::read_to_string(format!("{base}.mmd")).expect("mermaid file written");
     assert!(mermaid.contains("stateDiagram-v2"));

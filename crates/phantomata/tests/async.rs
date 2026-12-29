@@ -7,8 +7,8 @@
 
 #![cfg(feature = "async")]
 
-use phantomata::asynchronous::{run, EventSource, MachineAsync};
-use phantomata::{define_fsm_async, FSM};
+use phantomata::asynchronous::{EventSource, MachineAsync, run};
+use phantomata::{FSM, define_fsm_async};
 
 #[derive(Debug)]
 enum Event {
@@ -116,7 +116,11 @@ async fn run_drives_until_source_is_exhausted() {
 #[cfg(feature = "send")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn machine_is_send_and_spawnable() {
-    let queue = Queue([Event::Connect, Event::Established, Event::Data(7)].into_iter().collect());
+    let queue = Queue(
+        [Event::Connect, Event::Established, Event::Data(7)]
+            .into_iter()
+            .collect(),
+    );
     let machine = MachineAsync::from_state::<Disconnected>(Some(Session::default()));
 
     let handle = tokio::spawn(run(machine, queue));
